@@ -1,0 +1,33 @@
+input:
+  # Read data from orders topic
+  kafka_franz:
+    seed_brokers: ["${REDPANDA_BROKERS}"]
+    topics: ["orders"]
+    consumer_group: "redpanda_connect_to_snowflake"
+    tls: {enabled: true}
+    sasl:
+      - mechanism: SCRAM-SHA-256
+        username: your_redpanda_username
+        password: "${secrets.USER_PASSWORD}"
+pipeline:
+  # No transforms are needed
+  processors: []
+output:
+  # Write data to Snowflake in batches to get bigger files
+  snowflake_streaming:
+    # Make sure to replace this with your account identifier
+    account: "your_snowflake_account_identifier"
+    user: your_snowflake_username
+    role: ACCOUNTADMIN
+    database: "ECOMMERCE"
+    schema: "PUBLIC"
+    table: "ORDERS"
+    # Inject your private key and password
+    private_key: "${secrets.SNOWFLAKE_KEY}"
+    private_key_pass: "${secrets.SNOWFLAKE_KEY_PASSWORD}"
+    # Automatically create tables and add new columns
+    schema_evolution:
+      enabled: true
+    max_in_flight: 1
+    batching:
+      period: 30s
